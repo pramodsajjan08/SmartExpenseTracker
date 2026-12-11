@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Reports | Smart Expense Tracker{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+  <div><h2 class="fw-bold mb-1">Expense Reports</h2><p class="text-muted mb-0">Review monthly and category-wise spending.</p></div>
+  <form class="d-flex gap-2" method="GET"><input class="form-control" type="month" name="month" value="{{ month }}"><button class="btn btn-primary">Filter</button></form>
+</div>
+<div class="stat-card mb-4"><div class="stat-label">Total expenses for {{ month }}</div><div class="stat-value">₹{{ "%.2f"|format(total) }}</div></div>
+<div class="row g-4">
+  <div class="col-lg-6"><section class="panel"><h5 class="fw-bold mb-3">Category report</h5>
+    {% if categories %}<canvas id="reportChart" height="240"></canvas>{% else %}<div class="empty-state">No expenses recorded for this month.</div>{% endif %}
+  </section></div>
+  <div class="col-lg-6"><section class="panel"><h5 class="fw-bold mb-3">Daily spending</h5>
+    {% if daily %}<canvas id="dailyChart" height="240"></canvas>{% else %}<div class="empty-state">Daily totals will appear here.</div>{% endif %}
+  </section></div>
+</div>
+<section class="panel mt-4"><h5 class="fw-bold mb-3">Transactions for {{ month }}</h5>
+  {% if rows %}<div class="table-responsive"><table class="table"><thead><tr><th>Date</th><th>Expense</th><th>Category</th><th class="text-end">Amount</th></tr></thead><tbody>
+  {% for e in rows %}<tr><td>{{ e.expense_date }}</td><td>{{ e.title }}</td><td>{{ e.category }}</td><td class="text-end">₹{{ "%.2f"|format(e.amount) }}</td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="empty-state">No transactions found.</div>{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+{% if categories %}
+<script>
+new Chart(document.getElementById('reportChart'), {type:'pie',data:{labels:{{ categories|map(attribute='category')|list|tojson }},datasets:[{data:{{ categories|map(attribute='total')|list|tojson }} }]},options:{plugins:{legend:{position:'bottom'}}}});
+</script>
+{% endif %}
+{% if daily %}
+<script>
+new Chart(document.getElementById('dailyChart'), {type:'bar',data:{labels:{{ daily|map(attribute='expense_date')|list|tojson }},datasets:[{label:'Amount (₹)',data:{{ daily|map(attribute='total')|list|tojson }} }]},options:{scales:{y:{beginAtZero:true}}}});
+</script>
+{% endif %}
+{% endblock %}
